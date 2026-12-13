@@ -105,6 +105,15 @@ Agents are not allowed to run this. Type it yourself. Then delete the local data
 - [Troubleshooting](docs/troubleshooting.md)
 - [Changelog](CHANGELOG.md)
 
+## Disclaimer
+
+This software is provided **"as is", without warranty of any kind**, under the [MIT license](LICENSE). Use it at your own risk:
+
+- The authors are **not responsible** for any damage, data loss, leaked code or secrets, unwanted pushes or deploys, costs, or any other consequence of using it, including failures or vulnerabilities in the guard or the worker restrictions.
+- The guard is a **best-effort safety net, not a security guarantee**. Keep your own protections in place: branch protection, code review, backups and least-privilege credentials.
+- **You are responsible for what you send to third parties.** Using NVIDIA, OpenCode and Anthropic is subject to their own terms. You must also follow any rules from your employer or clients about sharing code with AI providers.
+- Not affiliated with, endorsed by or sponsored by Anthropic, NVIDIA or OpenCode. Product names belong to their owners.
+
 ## Status
 
 `0.1.0`: early. It is used daily by its author, but it is new to other machines. Feedback and issues are welcome. Security issues are covered in [SECURITY.md](SECURITY.md).

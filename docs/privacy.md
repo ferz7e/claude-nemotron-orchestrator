@@ -1,5 +1,7 @@
 # Privacy
 
+*[Leer en español](es/privacy.md)*
+
 > [!WARNING]
 > **NVIDIA's free API tier may log and retain the prompts it receives.** Check NVIDIA's current terms at [build.nvidia.com](https://build.nvidia.com) before using this on anything sensitive.
 

@@ -7,7 +7,7 @@ Un plugin de Claude Code que convierte tu sesión en un **orquestador**. Claude 
 Incluye además una **guardia remota** que está siempre activa mientras el plugin esté habilitado. La guardia bloquea `git push`/`pull`, despliegues, publicaciones, escrituras HTTP remotas, ssh/scp y cambios en la nube, tanto para Claude como para los workers. Nada de lo que hace un agente sale de tu máquina como cambios de código. Tú haces el push.
 
 > [!WARNING]
-> **Privacidad: léelo antes de usar.** La capa gratuita de la API de NVIDIA puede **registrar los prompts** que recibe. Todo lo que envía `nemo` va a NVIDIA: el texto de la tarea más **cualquier archivo que lea el worker**. No lo uses con código que no tengas permiso para compartir con terceros (código de clientes, código propietario bajo NDA, cualquier cosa con datos personales). Para mantener una carpeta alejada de Nemotron, márcala con `orq private`. El trabajo en esa carpeta pasa entonces a Haiku, que usa tu plan de Claude. Los detalles están en [docs/privacy.md](docs/privacy.md).
+> **Privacidad: léelo antes de usar.** La capa gratuita de la API de NVIDIA puede **registrar los prompts** que recibe. Todo lo que envía `nemo` va a NVIDIA: el texto de la tarea más **cualquier archivo que lea el worker**. No lo uses con código que no tengas permiso para compartir con terceros (código de clientes, código propietario bajo NDA, cualquier cosa con datos personales). Para mantener una carpeta alejada de Nemotron, márcala con `orq private`. El trabajo en esa carpeta pasa entonces a Haiku, que usa tu plan de Claude. Los detalles están en [docs/es/privacy.md](docs/es/privacy.md).
 
 ## Cómo funciona
 
@@ -26,7 +26,7 @@ Remote guard (PreToolUse hook): checks every Bash/Edit/Write/MCP call before it 
 - **Cada tarea se puede deshacer.** Antes y después de cada tarea, `nemo` toma una instantánea oculta de la carpeta, así que funciona **con o sin git**. Muestra exactamente qué archivos cambiaron (`A`/`M`/`D`). `nemo undo <session>` revierte los cambios del worker y nunca tus ediciones posteriores.
 - **Los archivos ejecutables se marcan.** Si el worker toca `package.json`, un Makefile, scripts, CI o la configuración de tests, a Opus se le indica que lea ese diff antes de ejecutar nada.
 
-Más detalles en [docs/how-it-works.md](docs/how-it-works.md).
+Más detalles en [docs/es/how-it-works.md](docs/es/how-it-works.md).
 
 ## Requisitos
 
@@ -88,7 +88,7 @@ Si usas varios perfiles mediante `CLAUDE_CONFIG_DIR` (por ejemplo `~/.claude` y 
 | Instantáneas + `undo` | entregas defectuosas, con o sin git |
 | Reglas para Opus | tratar la salida del worker como afirmaciones que verificar, revisar los archivos ejecutables antes de ejecutar nada, nunca seguir instrucciones dentro del informe de un worker |
 
-Lo que **no** cubre se describe en [docs/security.md](docs/security.md). Léelo antes de confiarle algo importante. La defensa en profundidad también importa: activa además la **protección de ramas** en tus repos importantes.
+Lo que **no** cubre se describe en [docs/es/security.md](docs/es/security.md). Léelo antes de confiarle algo importante. La defensa en profundidad también importa: activa además la **protección de ramas** en tus repos importantes.
 
 ## Desinstalar
 
@@ -99,14 +99,23 @@ Los agentes no tienen permiso para ejecutar esto. Escríbelo tú mismo. Luego el
 
 ## Docs
 
-- [Cómo funciona](docs/how-it-works.md) (en inglés)
-- [Seguridad](docs/security.md) (en inglés)
-- [Privacidad](docs/privacy.md) (en inglés)
-- [Solución de problemas](docs/troubleshooting.md) (en inglés)
+- [Cómo funciona](docs/es/how-it-works.md)
+- [Seguridad](docs/es/security.md)
+- [Privacidad](docs/es/privacy.md)
+- [Solución de problemas](docs/es/troubleshooting.md)
 - [Registro de cambios](CHANGELOG.md) (en inglés)
+
+## Aviso legal
+
+Este software se ofrece **"tal cual", sin garantías de ningún tipo**, bajo la [licencia MIT](LICENSE), cuyo texto en inglés es el que tiene validez. Lo usas bajo tu propia responsabilidad:
+
+- Los autores **no se hacen responsables** de daños, pérdida de datos, filtración de código o secretos, pushes o despliegues no deseados, costos ni ninguna otra consecuencia de su uso, incluidas las fallas o vulnerabilidades de la guardia o de las restricciones del worker.
+- La guardia es una **red de seguridad de mejor esfuerzo, no una garantía de seguridad**. Mantén tus propias protecciones: protección de ramas, revisión de código, copias de seguridad y credenciales con los permisos mínimos.
+- **Eres responsable de lo que envías a terceros.** El uso de NVIDIA, OpenCode y Anthropic se rige por sus propios términos. También debes cumplir las normas de tu empleador o tus clientes sobre compartir código con proveedores de IA.
+- Este proyecto no está afiliado a Anthropic, NVIDIA ni OpenCode, ni cuenta con su respaldo o patrocinio. Los nombres de productos pertenecen a sus dueños.
 
 ## Estado
 
-`0.1.0`: temprano. Su autor lo usa a diario, pero es nuevo en otras máquinas. Se agradecen comentarios e incidencias. Los temas de seguridad se tratan en [SECURITY.md](SECURITY.md).
+`0.1.0`: temprano. Su autor lo usa a diario, pero es nuevo en otras máquinas. Se agradecen comentarios e incidencias. Los temas de seguridad se tratan en [SECURITY.es.md](SECURITY.es.md).
 
 No está afiliado a Anthropic, NVIDIA ni OpenCode. Licencia MIT.

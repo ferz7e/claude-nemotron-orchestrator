@@ -1,5 +1,7 @@
 # Security
 
+*[Leer en español](es/security.md)*
+
 ## Goals
 
 1. **No agent touches remote code or infrastructure.** No push or pull, no deploy, no publish, no remote writes. The human does those.

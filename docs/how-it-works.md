@@ -1,5 +1,7 @@
 # How it works
 
+*[Leer en español](es/how-it-works.md)*
+
 ## Pieces
 
 | File | Role |

@@ -1,5 +1,7 @@
 # Troubleshooting
 
+*[Leer en español](es/troubleshooting.md)*
+
 Start with the self-test. It explains each failure and what to do about it:
 
 ```

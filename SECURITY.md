@@ -1,5 +1,7 @@
 # Security policy
 
+*[Leer en español](SECURITY.es.md)*
+
 This plugin is a security layer, so bypasses matter.
 
 **To report a vulnerability**, please use GitHub's **private vulnerability reporting** on this repository: *Security → Report a vulnerability*. Examples of vulnerabilities:
