@@ -1,0 +1,22 @@
+{
+  "name": "claude-nemotron-orchestrator",
+  "owner": {
+    "name": "ferz7e",
+    "url": "https://github.com/ferz7e"
+  },
+  "plugins": [
+    {
+      "name": "nemotron-orchestrator",
+      "source": "./",
+      "description": "Opus orchestrates, Nemotron works (free, via OpenCode), Haiku/Sonnet as fallback. Remote guard included.",
+      "version": "0.1.0",
+      "category": "productivity",
+      "tags": [
+        "orchestrator",
+        "nemotron",
+        "security"
+      ]
+    }
+  ],
+  "description": "Opus orchestrates, NVIDIA Nemotron works for free via OpenCode, with a remote guard that blocks pushes and deploys."
+}

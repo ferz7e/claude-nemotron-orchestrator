@@ -1,0 +1,26 @@
+{
+  "name": "nemotron-orchestrator",
+  "version": "0.1.0",
+  "description": "Claude (Opus) plans, delegates and verifies; NVIDIA Nemotron does the volume for free through OpenCode. Includes a remote guard that blocks git push/pull, deploys and remote writes.",
+  "author": {
+    "name": "ferz7e"
+  },
+  "homepage": "https://github.com/ferz7e/claude-nemotron-orchestrator",
+  "repository": "https://github.com/ferz7e/claude-nemotron-orchestrator",
+  "license": "MIT",
+  "keywords": [
+    "orchestrator",
+    "nemotron",
+    "nvidia",
+    "opencode",
+    "subagents",
+    "security",
+    "guard",
+    "cost-saving"
+  ],
+  "network": {
+    "hosts": [
+      "integrate.api.nvidia.com"
+    ]
+  }
+}

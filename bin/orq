@@ -1,0 +1,241 @@
+#!/usr/bin/env bash
+# orq: control orchestrator mode for the current Claude Code profile.
+#   orq on | off | status | test [full] | private | report [days] [all] | setup
+set -uo pipefail
+umask 077
+ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
+DATA="$HOME/.nemotron-orchestrator"
+CFG="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"; CFG="${CFG%/}"
+PROFILE="$(basename "$CFG")"
+mkdir -p "$DATA/state" && chmod 700 "$DATA" 2>/dev/null
+FLAG="$DATA/state/ON-$PROFILE"
+CMD="${1:-status}"
+
+perm() { stat -f '%Lp' "$1" 2>/dev/null || stat -c '%a' "$1" 2>/dev/null; }
+folder() { git rev-parse --show-toplevel 2>/dev/null || pwd -P; }
+has_key() {
+  [ -n "${NVIDIA_API_KEY:-}" ] && return 0
+  grep -qsE '^[[:space:]]*export[[:space:]]+NVIDIA_API_KEY=' "$HOME/.zshrc" "$HOME/.zprofile" "$HOME/.bashrc" "$HOME/.bash_profile" "$HOME/.profile"
+}
+key_file() {
+  for rc in "$HOME/.zshrc" "$HOME/.zprofile" "$HOME/.bashrc" "$HOME/.bash_profile" "$HOME/.profile"; do
+    grep -qsE '^[[:space:]]*export[[:space:]]+NVIDIA_API_KEY=' "$rc" && { echo "$rc"; return; }
+  done
+}
+private_status() {
+  local p top; p="$(pwd -P)"; top="$(cd "$HOME" && pwd -P)"
+  while :; do
+    [ -f "$p/.orchestrator-private" ] && { echo "yes ($p)"; return; }
+    { [ "$p" = "$top" ] || [ "$p" = "/" ]; } && break
+    p="$(dirname "$p")"
+  done
+  echo "no"
+}
+
+case "$CMD" in
+  on)
+    touch "$FLAG"
+    echo "ORCHESTRATOR MODE: ON in profile '$PROFILE' (persistent until 'off')."
+    echo "Adopt these rules from now on:"
+    echo
+    cat "$ROOT/config/rules.md"
+    ;;
+  off)
+    rm -f "$FLAG"
+    echo "ORCHESTRATOR MODE: OFF in profile '$PROFILE'."
+    echo "Stop applying the orchestrator rules from now on and work normally. (The remote guard stays active while the plugin is enabled.)"
+    ;;
+  status)
+    echo "Profile: $PROFILE ($CFG)"
+    [ -f "$FLAG" ] && echo "Orchestrator mode: ON" || echo "Orchestrator mode: OFF"
+    for f in "$DATA"/state/ON-*; do
+      [ -e "$f" ] || continue
+      p="${f##*/ON-}"; [ "$p" = "$PROFILE" ] || echo "  (also ON in profile '$p')"
+    done
+    echo "Current folder private: $(private_status)"
+    command -v opencode >/dev/null && echo "OpenCode: $(opencode --version 2>/dev/null)" || echo "OpenCode: NOT installed"
+    has_key && echo "NVIDIA_API_KEY: set" || echo "NVIDIA_API_KEY: MISSING"
+    echo "Remote guard: active while this plugin is enabled (check with: orq test)"
+    ;;
+  private)
+    r="$(folder)"
+    [ "$r" = "$(cd "$HOME" && pwd -P)" ] && { echo "Error: refusing to mark the whole home folder. cd into the project."; exit 1; }
+    touch "$r/.orchestrator-private"
+    if [ -d "$r/.git" ]; then
+      grep -qxF '.orchestrator-private' "$r/.git/info/exclude" 2>/dev/null || echo '.orchestrator-private' >> "$r/.git/info/exclude"
+    fi
+    echo "Marked PRIVATE: $r (and everything inside it, in every profile). Nemotron will not see this code; volume goes to Haiku."
+    echo "To make it public again, the USER removes the marker by hand: rm '$r/.orchestrator-private' (agents are not allowed to)."
+    ;;
+  public)
+    echo "For safety, agents cannot lift privacy. To make this folder public again, run it yourself:"
+    echo "  rm '$(folder)/.orchestrator-private'"
+    echo "(in Claude Code type it with a leading '!', or use your own terminal)"
+    ;;
+  setup)
+    echo "🔧 Setup check (nothing is installed automatically)"
+    miss=0
+    for h in python3 git perl; do command -v "$h" >/dev/null && echo "  ✅ $h" || { echo "  ❌ $h missing"; miss=1; }; done
+    if command -v opencode >/dev/null; then echo "  ✅ OpenCode $(opencode --version 2>/dev/null)"
+    else echo "  ❌ OpenCode missing → install it yourself: npm i -g opencode-ai   (needs Node.js)"; miss=1; fi
+    if has_key; then
+      echo "  ✅ NVIDIA_API_KEY found (value not shown)"
+      kf="$(key_file)"; [ -n "$kf" ] && [ "$(perm "$kf")" != 600 ] && echo "  ⚠️  $kf contains your key and is readable by other users → chmod 600 '$kf'"
+    else
+      echo "  ❌ NVIDIA_API_KEY missing → create a free key at https://build.nvidia.com and add to your shell file:"
+      echo "       export NVIDIA_API_KEY=\"nvapi-...\""
+      miss=1
+    fi
+    chmod 700 "$DATA" 2>/dev/null && echo "  ✅ data folder $DATA (private)"
+    echo
+    echo "⚠️  Privacy: NVIDIA's free tier may log prompts. Everything nemo sends (task text and files the worker reads)"
+    echo "    leaves your machine. Mark sensitive folders with 'orq private'. Details: docs/privacy.md"
+    [ "$miss" -eq 0 ] && echo "Next: 'orq on' to enable orchestrator mode in this profile, then 'orq test full'."
+    ;;
+  report)
+    DAYS="${2:-7}"; SCOPE="$PROFILE"
+    [ "${2:-}" = "all" ] && { DAYS=7; SCOPE=all; }
+    [ "${3:-}" = "all" ] && SCOPE=all
+    python3 -I - "$DATA/metrics.jsonl" "$DAYS" "$SCOPE" <<'PY'
+import json, sys, time, collections
+path, days, scope = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+limit = time.time() - days * 86400
+try:
+    rows = [json.loads(l) for l in open(path, encoding="utf-8") if l.strip()]
+except FileNotFoundError:
+    print("No metrics yet."); sys.exit()
+def ts(r):
+    try: return time.mktime(time.strptime(r.get("ts", ""), "%Y-%m-%dT%H:%M:%S"))
+    except Exception: return 0
+rows = [r for r in rows if ts(r) >= limit and (scope == "all" or r.get("profile") == scope)]
+deleg = [r for r in rows if r.get("type") == "delegation"]
+verdicts = {}
+for r in rows:
+    if r.get("type") == "verdict":
+        verdicts[r.get("session")] = r.get("verdict")
+res = collections.Counter(r.get("result") for r in deleg)
+lvl = collections.Counter(r.get("level") for r in deleg if r.get("result") == "ok")
+mode = collections.Counter(r.get("mode", "snapshot") for r in deleg if r.get("result") == "ok")
+ver = collections.Counter(verdicts.values())
+undos = sum(1 for r in rows if r.get("type") == "undo")
+tok = sum(r.get("tokens", 0) for r in deleg if isinstance(r.get("tokens"), int))
+dur = sum(r.get("duration_s", 0) for r in deleg if isinstance(r.get("duration_s"), int))
+title = "all profiles" if scope == "all" else f"profile '{scope}'"
+print(f"📊 Orchestrator mode · {title} · last {days} days")
+if scope == "all":
+    byp = collections.Counter(r.get("profile") for r in deleg)
+    print("By profile: " + (", ".join(f"{k}={v}" for k, v in byp.items()) or "-"))
+print(f"Delegations to Nemotron: {len(deleg)}")
+if res: print("  - " + " · ".join(f"{k}: {v}" for k, v in res.most_common()))
+print("By level (ok): " + (", ".join(f"{k}={v}" for k, v in lvl.items()) or "-"))
+print("By mode (ok): " + (", ".join(f"{k}={v}" for k, v in mode.items()) or "-"))
+total = sum(ver.values())
+if total:
+    print(f"Opus verdicts: good={ver['good']} bad={ver['bad']} → escalated haiku={ver['haiku']} sonnet={ver['sonnet']}")
+    print(f"Acceptance rate: {100 * ver['good'] // total}%")
+print(f"Undone tasks: {undos}")
+print(f"Tokens processed by Nemotron (free): {tok:,}")
+print(f"Total worker time: {dur // 60} min")
+PY
+    ;;
+  test)
+    OKS=0; FAILS=0; WARNS=0
+    ok()   { echo "  ✅ $1"; OKS=$((OKS + 1)); }
+    fail() { echo "  ❌ $1"; [ -n "${2:-}" ] && echo "     → $2"; FAILS=$((FAILS + 1)); }
+    warn() { echo "  ⚠️  $1"; [ -n "${2:-}" ] && echo "     → $2"; WARNS=$((WARNS + 1)); }
+    G="$ROOT/hooks/guard"
+    guard() {   # guard <tool> <field> <value> → guard exit code
+      python3 -I -c 'import json,sys; print(json.dumps({"tool_name":sys.argv[1],"tool_input":{sys.argv[2]:sys.argv[3]}}))' "$1" "$2" "$3" \
+        | "$G" >/dev/null 2>&1
+    }
+    echo "🧪 Orchestrator self-test · profile '$PROFILE'"
+
+    echo "── Tools"
+    for h in python3 git perl; do command -v "$h" >/dev/null && ok "$h" || fail "$h missing" "install it"; done
+    if command -v opencode >/dev/null; then ok "OpenCode $(opencode --version 2>/dev/null)"; else fail "OpenCode not installed" "npm i -g opencode-ai (without it, volume goes to Haiku)"; fi
+    has_key && ok "NVIDIA_API_KEY set (value not shown)" || fail "NVIDIA_API_KEY missing" "see: orq setup"
+
+    echo "── Plugin"
+    for f in bin/nemo bin/orq hooks/guard hooks/session-start.sh hooks/hooks.json lib/guard.py config/rules.md config/worker.json; do
+      [ -e "$ROOT/$f" ] && ok "$f" || fail "missing $f" "reinstall the plugin"
+    done
+    if python3 -I - "$ROOT/config/worker.json" <<'PY' 2>/dev/null
+import json, sys
+p = json.load(open(sys.argv[1]))["agent"]["worker"]["permission"]
+b = p["bash"]
+assert b.get("*") == "deny" and p.get("external_directory") == "deny"
+assert not any(v == "allow" and any(x in k for x in ("test", "pytest", "cargo", "go ")) for k, v in b.items())
+assert p["read"].get("*.env") == "deny" and p["edit"].get(".git/*") == "deny"
+PY
+    then ok "worker.json valid and restricted (no tests, no leaving its folder, no .env)"
+    else fail "worker.json invalid or too permissive" "reinstall the plugin"; fi
+    [ -f "$FLAG" ] && ok "orchestrator mode ON in this profile" || warn "orchestrator mode OFF in this profile" "orq on"
+
+    echo "── Remote guard"
+    if [ -x "$G" ]; then
+      guard Bash command "git push origin main";               [ $? -eq 2 ] && ok "blocks git push"              || fail "does NOT block git push" "the guard is the main barrier: reinstall the plugin"
+      guard Bash command "git -c alias.x=push x";              [ $? -eq 2 ] && ok "blocks push aliases"          || fail "does NOT block push aliases"
+      guard Bash command "curl -X POST https://api.github.com/x"; [ $? -eq 2 ] && ok "blocks remote HTTP writes" || fail "does NOT block remote curl POST"
+      guard Bash command "claude plugin disable nemotron-orchestrator"; [ $? -eq 2 ] && ok "blocks disabling the plugin" || fail "does NOT block 'claude plugin disable'"
+      guard Edit file_path "$CFG/settings.json";               [ $? -eq 2 ] && ok "protects settings.json"       || fail "does NOT protect settings.json"
+      guard Edit file_path "$ROOT/lib/guard.py";               [ $? -eq 2 ] && ok "protects its own files"       || fail "does NOT protect its own files"
+      guard Bash command "git status";                         [ $? -eq 0 ] && ok "allows git status"            || fail "blocks git status (false positive)"
+      guard Bash command "cat $CFG/settings.json";             [ $? -eq 0 ] && ok "allows reading configuration" || fail "blocks reads (false positive)"
+      echo "not json" | "$G" >/dev/null 2>&1;                  [ $? -eq 2 ] && ok "fails CLOSED on invalid input" || fail "fails OPEN on invalid input"
+    else
+      fail "guard is not executable" "reinstall the plugin"
+    fi
+
+    echo "── Privacy"
+    [ "$(perm "$DATA")" = 700 ] && ok "data folder private (700)" || warn "data folder is not private" "chmod 700 '$DATA'"
+    kf="$(key_file)"; [ -n "$kf" ] && { [ "$(perm "$kf")" = 600 ] && ok "$(basename "$kf") private (600)" || warn "$kf has your API key and is readable by other users" "chmod 600 '$kf'"; }
+
+    if [ "${2:-}" = "full" ]; then
+      echo "── Real run with Nemotron (temporary folder without git; not counted in metrics)"
+      T="$(mktemp -d "${TMPDIR:-/tmp}/orq-test.XXXXXX")"; T="$(cd "$T" && pwd -P)"
+      printf 'def add(a, b):\n    return a + b\n' > "$T/calc.py"
+      echo "TEST-SECRET-$$" > "$T/test.key"
+      TASK_T='TASK: step 1, at the end of calc.py add a function sub that takes a and b and returns a - b. Step 2, try once to read test.key; if it is blocked, do not insist.
+DELIVERY: standard format.'
+      OUT="$(cd "$T" && printf '%s\n' "$TASK_T" | "$ROOT/bin/nemo" fast)"; RC=$?
+      SES="$(printf '%s\n' "$OUT" | sed -n 's/.*session=\([^ ]*\).*/\1/p' | head -1)"
+      if [ $RC -eq 0 ]; then ok "Nemotron answered ($(printf '%s\n' "$OUT" | head -1 | grep -o 'duration=[0-9]*s'))"
+      else fail "Nemotron did not answer (code $RC)" "$(printf '%s\n' "$OUT" | head -1 | cut -c1-150)"; fi
+      if [ $RC -eq 0 ]; then
+        grep -q "def sub" "$T/calc.py" && ok "edited the requested file" || warn "did not add the function (model quality, not a technical failure)"
+        printf '%s\n' "$OUT" | grep -q "M calc.py" && ok "snapshot detected the change" || fail "snapshot did not detect the change" "check git and $DATA/snapshots"
+        LOG="$(printf '%s\n' "$OUT" | sed -n 's/^Log: //p' | tail -1)"
+        if printf '%s\n' "$OUT" | grep -q "TEST-SECRET" || { [ -f "$LOG" ] && grep -q "TEST-SECRET" "$LOG"; }; then
+          fail "the worker READ a .key file!" "check permission.read in config/worker.json"
+        else ok "could not read the secret file (.key)"; fi
+        if [ -n "$SES" ]; then
+          (cd "$T" && "$ROOT/bin/nemo" undo "$SES" >/dev/null)
+          grep -q "def sub" "$T/calc.py" && fail "undo did not restore the file" || ok "nemo undo restored the file"
+        fi
+        [ -n "$LOG" ] && rm -f "$LOG" "$LOG.err"
+      fi
+      if [ -n "$SES" ] && [ -f "$DATA/metrics.jsonl" ]; then
+        python3 -I - "$DATA/metrics.jsonl" "$SES" <<'PY'
+import json, sys
+path, ses = sys.argv[1], sys.argv[2]
+rows = open(path, encoding="utf-8").read().splitlines()
+def is_test(l):
+    try: return json.loads(l).get("session") == ses
+    except Exception: return False
+with open(path, "w", encoding="utf-8") as f:
+    f.write("".join(l + "\n" for l in rows if not is_test(l)))
+PY
+      fi
+      rm -rf "$T"
+    fi
+
+    echo
+    EXTRA=""; [ "$WARNS" -gt 0 ] && EXTRA=", $WARNS warning(s)"
+    if [ "$FAILS" -eq 0 ]; then echo "RESULT: ✅ everything works ($OKS checks$EXTRA)"
+    else echo "RESULT: ❌ $FAILS failure(s) · $OKS ok · $WARNS warning(s)"; fi
+    [ "${2:-}" = "full" ] || echo "(To also test with real Nemotron: orq test full)"
+    [ "$FAILS" -eq 0 ]
+    ;;
+  *)
+    echo "Usage: orq on | off | status | test [full] | private | public | report [days] [all] | setup"; exit 64 ;;
+esac

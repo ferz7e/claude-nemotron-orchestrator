@@ -1,0 +1,21 @@
+{
+  "description": "Orchestrator rules at session start (only when the mode is ON for the profile) and the remote guard before every tool call (always on while the plugin is enabled).",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\"", "timeout": 15 }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit|mcp__.*",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard\"", "timeout": 15 }
+        ]
+      }
+    ]
+  }
+}
