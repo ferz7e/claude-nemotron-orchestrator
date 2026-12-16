@@ -2,6 +2,8 @@
 
 *[Read in English](SECURITY.md)*
 
+**Este proyecto ya no se mantiene.** Los bypasses de su guardia integrada no se van a corregir aquí. La guardia mantenida es [claude-remote-guard](https://github.com/ferz7e/claude-remote-guard): por favor, reporta allí los bypasses de la guardia.
+
 Este plugin es una capa de seguridad, así que los bypasses importan.
 
 **Para reportar una vulnerabilidad**, usa la **notificación privada de vulnerabilidades** de GitHub en este repositorio: *Security → Report a vulnerability*. Ejemplos de vulnerabilidades:

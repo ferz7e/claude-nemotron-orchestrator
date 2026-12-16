@@ -2,6 +2,8 @@
 
 *[Leer en español](SECURITY.es.md)*
 
+**This project is no longer maintained.** Bypasses of its built-in guard won't be fixed here. The maintained guard is [claude-remote-guard](https://github.com/ferz7e/claude-remote-guard): please report guard bypasses there.
+
 This plugin is a security layer, so bypasses matter.
 
 **To report a vulnerability**, please use GitHub's **private vulnerability reporting** on this repository: *Security → Report a vulnerability*. Examples of vulnerabilities:

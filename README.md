@@ -2,6 +2,9 @@
 
 *[Leer en español](README.es.md)*
 
+> [!IMPORTANT]
+> **Status: experimental, not maintained.** This was an experiment in delegating work from Claude to a free model. Its built-in guard is an older version with known bypasses that were fixed later in **[claude-remote-guard](https://github.com/ferz7e/claude-remote-guard)**, the standalone guard extracted from this project. If you try this plugin, install remote-guard too and don't rely on the built-in guard alone.
+
 A Claude Code plugin that turns your session into an **orchestrator**. Claude (Opus) plans, delegates and verifies. **NVIDIA Nemotron does the bulk of the work for free** through [OpenCode](https://opencode.ai). Claude Haiku is the fallback, and Claude Sonnet handles delicate tasks.
 
 It also ships a **remote guard** that is always on while the plugin is enabled. The guard blocks `git push`/`pull`, deploys, publishing, remote HTTP writes, ssh/scp and cloud changes, for both Claude and the workers. Nothing an agent does leaves your machine as code changes. You push.

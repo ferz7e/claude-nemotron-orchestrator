@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (2026-12-16)
+
+- Marked as experimental and no longer maintained. The guard now lives on, improved, as [claude-remote-guard](https://github.com/ferz7e/claude-remote-guard).
+
 ## 0.1.0 (2026-12-13)
 
 First public release.
