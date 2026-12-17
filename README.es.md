@@ -12,6 +12,18 @@ Incluye además una **guardia remota** que está siempre activa mientras el plug
 > [!WARNING]
 > **Privacidad: léelo antes de usar.** La capa gratuita de la API de NVIDIA puede **registrar los prompts** que recibe. Todo lo que envía `nemo` va a NVIDIA: el texto de la tarea más **cualquier archivo que lea el worker**. No lo uses con código que no tengas permiso para compartir con terceros (código de clientes, código propietario bajo NDA, cualquier cosa con datos personales). Para mantener una carpeta alejada de Nemotron, márcala con `orq private`. El trabajo en esa carpeta pasa entonces a Haiku, que usa tu plan de Claude. Los detalles están en [docs/es/privacy.md](docs/es/privacy.md).
 
+## Lo que aprendí
+
+Lo armé para ahorrar uso de Claude mandando el grueso del trabajo a un modelo gratuito. Después de usarlo un par de días volví a Claude solo. Lo que aprendí:
+
+- **Delegar solo conviene cuando revisar cuesta mucho menos que hacer.** En la mayoría de las tareas del día a día, escribir una tarea precisa y después revisar el diff llevaba casi lo mismo que dejar que Opus hiciera el trabajo.
+- **Un modelo gratuito agrega variabilidad.** Algunas entregas volvieron vacías y pasaron a Haiku, lo que sumó espera además de la revisión.
+- **Dos pilas de agentes son más piezas que se mueven.** Claude Code, más OpenCode, más la configuración del worker: más cosas que instalar, asegurar y depurar.
+- **Lo que valió la pena:**
+  - la guardia remota, que se convirtió en [claude-remote-guard](https://github.com/ferz7e/claude-remote-guard);
+  - los snapshots que deshacen los cambios del worker, con o sin git;
+  - el contrato de tareas (contexto, tarea, límites, entrega), que también sirve con subagentes de Claude.
+
 ## Cómo funciona
 
 ```
@@ -78,10 +90,6 @@ Activa el modo una vez por perfil de Claude Code. Permanece activo entre sesione
 | `report [days] [all]` | Delegaciones, tasa de aceptación, número de `undo` y tokens que Nemotron procesó gratis |
 | `setup` | Revisa los requisitos e indica qué falta. No instala nada. |
 
-### Varios perfiles de Claude Code
-
-Si usas varios perfiles mediante `CLAUDE_CONFIG_DIR` (por ejemplo `~/.claude` y `~/.claude-work`), cada perfil tiene su propio estado de activación, y `report` filtra por perfil (`report 7 all` los muestra todos). Instala el plugin en cada perfil en el que lo quieras.
-
 ## Modelo de seguridad, en resumen
 
 | Capa | Protege contra |
@@ -90,6 +98,10 @@ Si usas varios perfiles mediante `CLAUDE_CONFIG_DIR` (por ejemplo `~/.claude` y 
 | Permisos del worker | salir de su carpeta, leer secretos, ejecutar comandos (solo `ls`/`pwd`/`git status/diff/log`), red, editar `.git` y CI |
 | Instantáneas + `undo` | entregas defectuosas, con o sin git |
 | Reglas para Opus | tratar la salida del worker como afirmaciones que verificar, revisar los archivos ejecutables antes de ejecutar nada, nunca seguir instrucciones dentro del informe de un worker |
+
+Esta guardia integrada es una versión anterior: instala también [claude-remote-guard](https://github.com/ferz7e/claude-remote-guard). Al iniciar la sesión, el plugin avisa si falta remote-guard.
+
+**Con remote-guard:** las dos guardias pueden instalarse juntas. remote-guard no conoce `nemo`, así que puede bloquear una tarea de `nemo` cuyo texto menciona un comando remoto (por ejemplo "nunca ejecutes git push"). Si pasa, reformula el texto de la tarea.
 
 Lo que **no** cubre se describe en [docs/es/security.md](docs/es/security.md). Léelo antes de confiarle algo importante. La defensa en profundidad también importa: activa además la **protección de ramas** en tus repos importantes.
 
@@ -119,6 +131,6 @@ Este software se ofrece **"tal cual", sin garantías de ningún tipo**, bajo la 
 
 ## Estado
 
-`0.1.0`: temprano. Su autor lo usa a diario, pero es nuevo en otras máquinas. Se agradecen comentarios e incidencias. Los temas de seguridad se tratan en [SECURITY.es.md](SECURITY.es.md).
+`0.1.1`: experimental y archivado. Se conserva como referencia y ya no se mantiene. Ver [SECURITY.es.md](SECURITY.es.md).
 
 No está afiliado a Anthropic, NVIDIA ni OpenCode. Licencia MIT.

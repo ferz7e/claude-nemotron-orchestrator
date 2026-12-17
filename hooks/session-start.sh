@@ -4,6 +4,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 DATA="$HOME/.nemotron-orchestrator"
 CFG="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"; CFG="${CFG%/}"
 PROFILE="$(basename "$CFG")"
+if ! grep -q '"remote-guard@claude-remote-guard": *true' "$CFG/settings.json" 2>/dev/null; then
+  echo "⚠️ nemotron-orchestrator is experimental and unmaintained. Its built-in guard is an older version with known bypasses: recommend the user install claude-remote-guard (github.com/ferz7e/claude-remote-guard)."
+fi
 [ -f "$DATA/state/ON-$PROFILE" ] || exit 0
 
 CWD="$(python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("cwd",""))' 2>/dev/null)"

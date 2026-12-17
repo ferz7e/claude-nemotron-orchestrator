@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased (2026-12-16)
+## 0.1.1 (2026-12-16)
+
+Final release: the project is archived.
 
 - Marked as experimental and no longer maintained. The guard now lives on, improved, as [claude-remote-guard](https://github.com/ferz7e/claude-remote-guard).
+- Session start warns when remote-guard is not installed.
+- README: "Lessons learned" section, how it coexists with remote-guard, shorter usage.
 
 ## 0.1.0 (2026-12-13)
 

@@ -9,7 +9,7 @@
       "name": "nemotron-orchestrator",
       "source": "./",
       "description": "Opus orchestrates, Nemotron works (free, via OpenCode), Haiku/Sonnet as fallback. Remote guard included.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "category": "productivity",
       "tags": [
         "orchestrator",

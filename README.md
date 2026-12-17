@@ -12,6 +12,18 @@ It also ships a **remote guard** that is always on while the plugin is enabled. 
 > [!WARNING]
 > **Privacy: read before using.** NVIDIA's free API tier may **log the prompts** it receives. Everything `nemo` sends goes to NVIDIA: the task text plus **any file the worker reads**. Do not use it on code you are not allowed to share with a third party (client code, proprietary code under NDA, anything with personal data). To keep a folder away from Nemotron, mark it with `orq private`. Work there then goes to Haiku, which uses your Claude plan. Details are in [docs/privacy.md](docs/privacy.md).
 
+## Lessons learned
+
+I built this to save Claude usage by sending the bulk of the work to a free model. After using it for a couple of days I went back to plain Claude. What I learned:
+
+- **Delegating only pays off when checking is much cheaper than doing.** For most day-to-day tasks, writing a precise task and then reviewing the diff took about as long as letting Opus do the work.
+- **A free model adds variance.** Some deliveries came back empty and fell back to Haiku, which added waiting time on top of the review.
+- **Two agent stacks means more moving parts.** Claude Code plus OpenCode plus a worker config is more to set up, secure and debug.
+- **What was worth it:**
+  - the remote guard, which became [claude-remote-guard](https://github.com/ferz7e/claude-remote-guard);
+  - snapshots that undo a worker's changes, with or without git;
+  - the task contract (context, task, limits, delivery), which also works with plain Claude subagents.
+
 ## How it works
 
 ```
@@ -78,10 +90,6 @@ Turn the mode on once per Claude Code profile. It stays on across sessions until
 | `report [days] [all]` | Delegations, acceptance rate, undo count and tokens Nemotron processed for free |
 | `setup` | Checks requirements and prints what is missing. It installs nothing. |
 
-### Several Claude Code profiles
-
-If you use several profiles via `CLAUDE_CONFIG_DIR` (for example `~/.claude` and `~/.claude-work`), each profile has its own on/off state, and `report` filters by profile (`report 7 all` shows them all). Install the plugin in each profile where you want it.
-
 ## Security model, in short
 
 | Layer | Protects against |
@@ -90,6 +98,10 @@ If you use several profiles via `CLAUDE_CONFIG_DIR` (for example `~/.claude` and
 | Worker permissions | leaving its folder, reading secrets, running commands (only `ls`/`pwd`/`git status/diff/log`), network, editing `.git` and CI |
 | Snapshots + `undo` | bad deliveries, with or without git |
 | Rules for Opus | treating worker output as claims to verify, reviewing executed files before running anything, never following instructions inside a worker's report |
+
+This built-in guard is an older version: install [claude-remote-guard](https://github.com/ferz7e/claude-remote-guard) as well. On session start the plugin warns if remote-guard is missing.
+
+**With remote-guard:** both guards can be installed together. remote-guard does not know `nemo`, so it may block a `nemo` task whose text mentions a remote command (for example "never run git push"). Rephrase the task text if that happens.
 
 What it does **not** protect against is described in [docs/security.md](docs/security.md). Read it before trusting it with anything important. Defense in depth matters too: also enable **branch protection** on your important repos.
 
@@ -119,6 +131,6 @@ This software is provided **"as is", without warranty of any kind**, under the [
 
 ## Status
 
-`0.1.0`: early. It is used daily by its author, but it is new to other machines. Feedback and issues are welcome. Security issues are covered in [SECURITY.md](SECURITY.md).
+`0.1.1`: experimental and archived. It is kept for reference and is no longer maintained. See [SECURITY.md](SECURITY.md).
 
 Not affiliated with Anthropic, NVIDIA or OpenCode. MIT license.
